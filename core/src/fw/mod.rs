@@ -4,6 +4,8 @@ pub mod anim;
 pub mod assets;
 pub mod audio;
 pub mod bits;
+pub mod camera;
+pub mod mic;
 pub mod codec;
 pub mod decoder;
 pub mod device;
@@ -43,11 +45,11 @@ pub struct Fw {
     pub audio: audio::Audio, pub java: Map<MethodId, MethodId>, pub main_looper: u32, pub rt_at: u64, pub anims: anim::Anims, pub bmp565: bool, /* big pictures that are not on the screen are packed or let go */ pub photos: Vec<graphics::Seen>, /* colour spaces of pictures that have no name */ pub spaces: Vec<crate::gfx::space::Space>, /* 1 + the thread that has just asked a picture for its format that is smaller than what the app wanted */ pub lean: u32,
     pub face: Option<Rc<Face>>, /* pictures whose pixels native code works with, by the handle that Java has of them */ pub locked: Vec<(u64, Rc<crate::gfx::paint::Bmp>)>, pub fonts: Vec<((usize, usize), Rc<Font>)>, pub font_id: u32, pub axes: std::collections::HashMap<u64, Vec<(u32, f32)>>, pub shaper: Shaper, pub cuts: [Option<Option<crate::gfx::breaks::Rules>>; 7], pub clusters: Option<crate::gfx::breaks::Clusters>,
     pub screen: view::Screen, pub crew: view::Crew, pub surfs: Vec<Weak<RefCell<view::Surf>>>, /* released handles of Surfaces, and the thread that did it */ pub gone: Vec<(u32, i64)>, pub surf_id: u64, pub stack: Vec<view::Shown>, pub draw_ops: u64,
-    pub chans: Vec<u32>, /* key events that a window has and has not answered yet */ pub keys: Vec<(u32, u32)>, pub seq: u32, pub cache_dir: String, pub ui: sysui::Ui, pub pulse: pulse::Pulse, pub web: web::Web, pub cmds: Vec<String>, pub pkg: String, /* a program may use the app in front (robot.rs) */ pub robot: bool, pub app_loader: u32, /* names that have no answer yet, see io::resolve */ pub asked: Vec<(String, u64)>, /* the network that the process chose */ pub bound: u32, pub zone: crate::zone::Zone, inflated: Map<(usize, u32), &'static [u8]>,
+    pub chans: Vec<u32>, /* key events that a window has and has not answered yet */ pub keys: Vec<(u32, u32)>, pub seq: u32, pub cache_dir: String, pub ui: sysui::Ui, pub lens: camera::Lens, pub mic: mic::Mic, pub pulse: pulse::Pulse, pub web: web::Web, pub cmds: Vec<String>, pub pkg: String, /* a program may use the app in front (robot.rs) */ pub robot: bool, pub app_loader: u32, /* names that have no answer yet, see io::resolve */ pub asked: Vec<(String, u64)>, /* the network that the process chose */ pub bound: u32, pub zone: crate::zone::Zone, inflated: Map<(usize, u32), &'static [u8]>,
 }
 impl Default for Fw {
     fn default() -> Fw {
-        Fw { crew: Default::default(), tv_offs: None, lanes: vec![], copies: vec![], apks: vec![], words: None, made: vec![], inside: vec![], photos: vec![], loopers: vec![], receivers: vec![], frames: 0, pictures: 0, auto_seen: Default::default(), callers: vec![], synth: Default::default(), own: (0, 0), trim: false, log_min: 0, ram_mb: 512, game: false, look: None, ledger: Default::default(), held: Default::default(), big: 0, audio: Default::default(), java: Default::default(), main_looper: 0, rt_at: 0, anims: Default::default(), bmp565: true, spaces: vec![], lean: 0,
+        Fw { crew: Default::default(), lens: Default::default(), mic: Default::default(), tv_offs: None, lanes: vec![], copies: vec![], apks: vec![], words: None, made: vec![], inside: vec![], photos: vec![], loopers: vec![], receivers: vec![], frames: 0, pictures: 0, auto_seen: Default::default(), callers: vec![], synth: Default::default(), own: (0, 0), trim: false, log_min: 0, ram_mb: 512, game: false, look: None, ledger: Default::default(), held: Default::default(), big: 0, audio: Default::default(), java: Default::default(), main_looper: 0, rt_at: 0, anims: Default::default(), bmp565: true, spaces: vec![], lean: 0,
             face: None, locked: vec![], fonts: vec![], font_id: 0, axes: Default::default(), shaper: Shaper::default(), cuts: [None; 7], clusters: None, screen: Default::default(), surfs: vec![], gone: vec![], surf_id: 0, stack: vec![], draw_ops: 0, chans: vec![], keys: vec![], seq: 0, cache_dir: String::new(), ui: Default::default(), pulse: Default::default(), web: Default::default(), cmds: vec![], pkg: String::new(), robot: false, app_loader: 0, asked: vec![], bound: 0, zone: Default::default(), inflated: Default::default() }
     }
 }
@@ -111,6 +113,8 @@ pub fn register(n: &mut Nats) {
     input::register(n);
     audio::register(n);
     tunes::register(n);
+    camera::register(n);
+    mic::register(n);
     codec::register(n);
     script::register(n);
     effects::register(n);

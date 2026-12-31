@@ -1,6 +1,7 @@
 //! What the host needs from Windows.
 pub mod api;
 pub mod browser;
+pub mod camera;
 pub mod carry;
 pub mod check;
 pub mod code;
@@ -12,6 +13,7 @@ pub mod keep;
 pub mod keys;
 pub mod link;
 pub mod mem;
+pub mod mic;
 pub mod one;
 pub mod page;
 pub mod sock;

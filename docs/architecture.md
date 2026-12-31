@@ -316,7 +316,7 @@ When several activities take an intent equally well, `Pm.resolveIntent` answers 
 
 - `Jobs.java` runs jobs of `JobScheduler` while their app is open. Unfinished ones are written down and go on when it is opened again. Nothing runs in the background. The same holds for alarms and for `Sync.java`, which wakes the `SyncAdapter` of an app.
 - `Accounts.java` is the account manager. It has the accounts that apps make themselves, in `data/system/app-accounts`. That file is sealed on Windows and hidden from apps (`host/src/vault.rs`).
-- Permissions are asked for once for each group (`Ask.java`). After two refusals nobody asks again; the page of the app in the settings changes them. What is granted is in `data/system/grants`. The camera and the telephone do not exist, so these are refused without a question.
+- Permissions are asked for once for each group (`Ask.java`). After two refusals nobody asks again; the page of the app in the settings changes them. What is granted is in `data/system/grants`. The telephone does not exist, so it is refused without a question, and so are the camera and the microphone of a computer that has none.
 - The app runs in the same process as the services. Permissions are checked by the providers (`Table.need`); they do not protect files against an app that opens their path itself. Tinydroid is not a sandbox for malware. See "What an app can reach".
 
 ### Notifications, printing, the start of an app
@@ -325,7 +325,15 @@ When several activities take an intent equally well, `Pm.resolveIntent` answers 
 - `Paper.java` stands in for a printer. An app lays out its pages as on a phone, and they become a PDF file among the downloads.
 - `Splash.java` shows the background of an app's theme if its first picture takes more than 120 ms. Flutter apps have their logo there.
 - `Vpn.java` gives an app its VPN after one question. Nothing of other apps goes through it, because only one app runs at a time.
-- What the device does not have is said in the words that apps know: no camera and no recording of the screen (`Ask.java`), no place for widgets on the home screen (`Widgets.java`), no driver for Vulkan (`a64/pict.rs`).
+- What the device does not have is said in the words that apps know: no recording of the screen (`Ask.java`), no place for widgets on the home screen (`Widgets.java`), no driver for Vulkan (`a64/pict.rs`).
+
+### Camera and microphone
+
+- The host has the pictures (`host/src/win/camera.rs`: Media Foundation, on a thread of its own, with three buffers) and the sound (`host/src/win/mic.rs`: waveIn). `core/src/fw/camera.rs` cuts, scales, turns and mirrors a picture for each surface that wants it; `core/src/fw/mic.rs` is `AudioRecord`.
+- `Cameras.java` is the service behind `android.hardware.camera2`, `OldCamera.java` the native half of `android.hardware.Camera`, and `CameraData.java` what is known about a camera and its pictures. `Shoot.java` is the page that takes a photo for `ACTION_IMAGE_CAPTURE`.
+- The sensor of a phone lies across, and turns with the phone. That of a computer does neither, but apps reckon with it. So pictures are laid down the way a phone would have them, and what an app does to put them upright comes out right.
+- The camera is on only while an app that may use it wants pictures: it goes off when the app closes it, ends, or loses the permission, and three seconds after nobody has asked for a picture any more. `ACTION_IMAGE_CAPTURE` from an app without the permission shows a button first.
+- Pictures come from a camera that the system knows, and there is no way to put a file in its place: with that, somebody could pass for somebody else. A development build has a drawing for tests (`host/src/camera.rs`).
 
 ### Contacts, calendar, messages, media
 

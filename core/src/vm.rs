@@ -341,6 +341,20 @@ pub trait Host {
     fn listening(&self) -> bool { false }
     /// 48 kHz stereo, just played.
     fn audio(&mut self, _pcm: &[i16]) {}
+    /// How many cameras this computer has. Asked at each start of an app that wants to know, so it has to be cheap.
+    fn cameras(&mut self) -> u32 { 0 }
+    /// Begin to look through one of them, if possible with pictures of about this size. False: that cannot be. Whether it really works comes out with `filmed`.
+    fn film(&mut self, _camera: u32, _w: u32, _h: u32) -> bool { false }
+    /// The newest picture, if there is one since the last time. An error says why no more will come.
+    fn filmed(&mut self, _to: &mut crate::fw::camera::Seen) -> Result<bool, String> { Err("there is no camera".into()) }
+    /// Nobody looks any more: the light of the camera goes out.
+    fn cut(&mut self) {}
+    /// Is there a microphone?
+    fn microphone(&mut self) -> bool { false }
+    /// Begin to listen, or stop
+    fn listen(&mut self, _on: bool) -> bool { false }
+    /// What has been heard since the last time comes behind what is there: 48,000 samples a second. An error says why no more will come.
+    fn heard(&mut self, _to: &mut Vec<i16>) -> Result<(), String> { Err("there is no microphone".into()) }
     /// Does another window of this device show this app (its APK)? `front`: then it comes to the front.
     fn elsewhere(&mut self, _app: &str, _front: bool) -> bool { false }
     /// The browser of this computer shows web pages (fw/web.rs, tinydroid.WebEngine): a line that says what is wanted. False: there is none.

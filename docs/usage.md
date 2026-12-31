@@ -236,7 +236,8 @@ To measure yourself, build Tinydroid and run `python3 tests/memori.py`, or `tool
 - Nothing goes on in the background: jobs and alarms run while their app is open. So does what it notifies about: a dot beside the clock says that there is something, and pulling at the status bar shows it.
 - An app has one process. A service that its manifest puts into a second one is not started; if the app binds to it, it runs in the same process.
 - Native code only for arm64-v8a.
-- No camera, microphone, location, sensors, Bluetooth or telephone.
+- Camera and microphone: on Windows only, and new. Apps see a camera at the back and one at the front, which are the same one if the computer has only one. No zoom, no flash, no recording of videos (`MediaRecorder`), and nothing for native code that asks for a camera or a microphone by itself (NDK). Web pages in apps do not get them from here.
+- No location, sensors, Bluetooth or telephone.
 - Video: H.264 and H.265 with 8 bits. VP9, AV1 and others only if the app brings a decoder. The built-in player does not open MKV and WebM.
 - Sound: AAC, MP3, Ogg Vorbis, Opus, FLAC and WAV. HE-AAC plays without its high frequencies.
 - Without a graphics card OpenGL ES 1.1 to 3.0 is drawn by the processor. That is fine for 2D games and too slow for heavy 3D games. ASTC textures need a card.

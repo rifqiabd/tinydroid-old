@@ -19,6 +19,7 @@ want adb && run adb env -u P bash tests/adb.sh $B $SYS
 want bagian && run bagian bash tests/bagian.sh
 want tautan && run tautan bash tests/tautan.sh $B $SYS
 want pergi && run pergi bash tests/pergi.sh $B $SYS
+want kamera && run kamera bash tests/kamera.sh $B $SYS
 want jit && run jit cargo test -j2 --profile $P -p tinydroid-core jit &
 { want acak && MAKE=1 bash tests/acak.sh $F $N; want gc && MAKE=1 bash tests/acak.sh $((F + 100000)) 3; } > $O/programs.log 2>&1 & M=$!
 want suite2 && run suite2 env TINYDROID_HANDS='4!' TINYDROID_JAVA=16 WEB=0 bash tests/suite.sh

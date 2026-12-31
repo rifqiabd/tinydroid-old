@@ -475,7 +475,7 @@ public abstract class Atm extends IActivityTaskManager.Stub {
         if (a.startsWith("android.settings.") || Pm.settings(a) || a.equals("android.app.role.action.REQUEST_ROLE") || a.startsWith("android.app.action.")) t = tr("Tinydroid has no settings page for this");
         else if (Intent.ACTION_CHOOSER.equals(a)) { t = tr("No apps can perform this action."); }
         else if (Intent.ACTION_DIAL.equals(a) || Intent.ACTION_CALL.equals(a) || s.equals("tel")) t = tr("This device can't make phone calls");
-        else if (a.startsWith("android.media.action.") && (a.contains("IMAGE_CAPTURE") || a.contains("IMAGE_CAMERA") || a.contains("VIDEO_CA"))) t = tr("This device has no camera");
+        else if (a.startsWith("android.media.action.") && (a.contains("IMAGE_CAPTURE") || a.contains("IMAGE_CAMERA") || a.contains("VIDEO_CA"))) t = Cameras.count() == 0 ? tr("This device has no camera") : a.contains("VIDEO") ? tr("Videos can't be recorded yet") : tr("There is no camera app yet");
         else if (s.equals("sms") || s.equals("smsto") || s.equals("mms") || s.equals("mmsto")) t = tr("There is no SMS app yet");
         else if (s.equals("mailto")) t = tr("There is no email app yet");
         else if (a.startsWith("android.intent.action.") && (a.endsWith("_ALARM") || a.endsWith("_ALARMS") || a.endsWith("_TIMER") || a.endsWith("_TIMERS"))) t = tr("There is no clock app yet");

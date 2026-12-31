@@ -586,6 +586,9 @@ SMS
 Call logs
 Log panggilan
 
+Microphone
+Mikrofon
+
 Allow {0} to access your contacts?
 Izinkan {0} mengakses kontak?
 
@@ -597,6 +600,12 @@ Izinkan {0} mengirim dan melihat SMS?
 
 Allow {0} to access your phone call logs?
 Izinkan {0} mengakses log panggilan telepon?
+
+Allow {0} to take pictures and record video?
+Izinkan {0} mengambil gambar dan merekam video?
+
+Allow {0} to record audio?
+Izinkan {0} merekam audio?
 
 Allow {0} to see which apps are used and when?
 Izinkan {0} melihat aplikasi mana yang dipakai dan kapan?
@@ -805,6 +814,24 @@ Tidak ada telepon di sini
 
 This device has no camera
 Tidak ada kamera di sini
+
+Videos can't be recorded yet
+Belum bisa merekam video
+
+There is no camera app yet
+Belum ada aplikasi kamera
+
+The camera can't be used. Another program may have it, or the computer does not allow it.
+Kamera tidak bisa dipakai. Mungkin sedang dipakai program lain, atau tidak diizinkan oleh komputer.
+
+Turn on the camera
+Nyalakan kamera
+
+Take photo
+Ambil foto
+
+Take again
+Ulangi
 
 There is no SMS app yet
 Belum ada aplikasi untuk SMS

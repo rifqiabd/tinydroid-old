@@ -37,7 +37,7 @@ public abstract class Roles extends IRoleManager.Stub {
             Apps.write(FILE, String.join("\n", l).getBytes());
         }
         // the app could do nothing with it otherwise
-        if (pkg != null && pkg.equals(Pm.get().app.packageName)) for (Ask.Group g : Ask.GROUPS) if (!g.name.equals("CALENDAR")) g.allow();
+        if (pkg != null && pkg.equals(Pm.get().app.packageName)) for (Ask.Group g : Ask.GROUPS) if (!g.name.equals("CALENDAR") && !g.name.equals("CAMERA") && !g.name.equals("MICROPHONE")) g.allow();
         if (pkg != null && pkg.equals(Pm.get().app.packageName)) Ask.PHONE.allow();
         for (IOnRoleHoldersChangedListener e : ears) try { e.onRoleHoldersChanged(role, 0); } catch (RemoteException x) { }
         if (SMS.equals(role)) Am.get().tell(new Intent("android.provider.action.DEFAULT_SMS_PACKAGE_CHANGED").putExtra("android.provider.extra.IS_DEFAULT_SMS_APP", pkg != null));

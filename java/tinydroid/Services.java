@@ -22,7 +22,7 @@ public final class Services {
         "device_policy", "android.app.admin.IDevicePolicyManager", "deviceidle", "android.os.IDeviceIdleController", "dropbox", "com.android.internal.os.IDropBoxManagerService", "graphicsstats", "",
         "input_method", "com.android.internal.view.IInputMethodManager", "iphonesubinfo", "com.android.internal.telephony.IPhoneSubInfo",
         "jobscheduler", "android.app.job.IJobScheduler", "location", "android.location.ILocationManager",
-        "media.camera", "", "media.audio_policy", "",
+        "media.audio_policy", "",
         "mount", "android.os.storage.IStorageManager", "netpolicy", "android.net.INetworkPolicyManager",
         "nfc", "", "permissionmgr", "android.permission.IPermissionManager", "phone", "com.android.internal.telephony.ITelephony",
         "platform_compat", "com.android.internal.compat.IPlatformCompat", "power", "android.os.IPowerManager", "procstats", "",
@@ -51,6 +51,7 @@ public final class Services {
             case "display": return Sys.implement(Misc.Display.class);
             case "input": return Sys.implement(Misc.Input.class);
             case "user": return Sys.implement(Misc.User.class);
+            case "media.camera": return Sys.implement(Cameras.class);
             case "appops": return Sys.implement(Ops.class);
             case "power": return Sys.implement(Misc.Power.class);
             case "connectivity": return Sys.implement(Misc.Net.class);

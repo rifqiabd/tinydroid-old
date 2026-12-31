@@ -22,9 +22,6 @@ pub fn register(n: &mut Nats) {
     for s in ["native_setup", "native_finalize"] { n.n(s, |_, _| Ok(0)); }
     n.class("Landroid/media/AudioPortEventHandler;");
     for s in ["native_setup", "native_finalize"] { n.n(s, |_, _| Ok(0)); }
-    n.class("Landroid/hardware/Camera;");
-    n.n("getNumberOfCameras", |_, _| Ok(0));
-    n.n("_getCameraInfo", |_, _| err("Ljava/lang/RuntimeException;", "Fail to get camera info"));
     // nothing to record with either: it can be set up, but does not begin
     n.class("Landroid/media/MediaRecorder;");
     for s in ["native_init", "native_setup", "native_reset", "native_finalize", "release", "setParameter", "setAudioSource", "setVideoSource", "setOutputFormat", "setAudioEncoder", "setVideoEncoder", "setVideoSize", "setVideoFrameRate", "setMaxDuration", "setMaxFileSize", "_setOutputFile", "getMaxAmplitude", "setPrivacySensitive", "isPrivacySensitive"] { n.n(s, |_, _| Ok(0)); }

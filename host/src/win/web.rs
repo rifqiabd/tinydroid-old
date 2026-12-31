@@ -14,6 +14,7 @@ type R = i32;
 unsafe fn slot(p: P, i: usize) -> usize { *(*(p as *const *const usize)).add(i) }
 macro_rules! com { ($p:expr, $i:expr $(, $a:expr => $t:ty)*) => {{ let p: P = $p; let g: unsafe extern "system" fn(P $(, $t)*) -> R = std::mem::transmute(slot(p, $i)); g(p $(, $a)*) }} }
 #[repr(C)] #[derive(Clone, Copy, PartialEq)] pub struct Guid(u32, u16, u16, [u8; 8]);
+impl Guid { pub const fn new(a: u32, b: u16, c: u16, d: [u8; 8]) -> Guid { Guid(a, b, c, d) } }
 const fn guid(a: u32, b: u16, c: u16, d: u64) -> Guid { Guid(a, b, c, d.to_be_bytes()) }
 const UNKNOWN: Guid = guid(0, 0, 0, 0xc000_0000_0000_0046);
 const OPTIONS: Guid = guid(0x2fde08a8, 0x1e9a, 0x4766, 0x8c05_95a9_ceb9_d1c5);

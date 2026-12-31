@@ -39,6 +39,7 @@ The [rule about automation](usage.md#what-tinydroid-does-not-do-and-why) holds f
 | `P=quick tests/bagian.sh` | apps that consist of several APKs, in all kinds of archives |
 | `tests/tautan.sh target/quick/tinydroid image` | an app that signs in through the browser of the computer |
 | `tests/pergi.sh target/quick/tinydroid image` | apps that go away, come back, or crash |
+| `tests/kamera.sh target/quick/tinydroid image` | camera and microphone, with a drawing and a tone in their place (`TINYDROID_CAMERA=test`, `TINYDROID_MIC=test` in a development build). What the system gives has to be tried on a computer that has them |
 | `tests/ulang.sh target/quick/tinydroid image` | an app that ends its process and starts itself again |
 | `P=quick tests/mati.sh 5` | what is on the disk after the process was killed |
 | `tests/full.sh`, as root | databases on a disk that is full |

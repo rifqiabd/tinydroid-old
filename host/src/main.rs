@@ -14,6 +14,8 @@ mod parts;
 mod prog;
 mod adb;
 mod big;
+mod camera;
+mod mic;
 mod cold;
 mod console;
 mod disk;
@@ -78,6 +80,13 @@ impl Host for H {
     fn gl(&mut self) -> Result<Box<dyn tinydroid_core::gl::host::Driver>, String> { card::begin(tinydroid_core::gl::host::insists())?; let d = os::gl::open(tinydroid_core::gl::host::desktop())?; cold::thaw(); Ok(d) }
     fn listening(&self) -> bool { self.sound.borrow().on }
     fn font(&mut self, script: &str) -> Option<(&'static [u8], usize)> { self.fonts.find(script) }
+    fn cameras(&mut self) -> u32 { camera::count() }
+    fn film(&mut self, n: u32, w: u32, h: u32) -> bool { camera::film(n, w, h) }
+    fn filmed(&mut self, to: &mut tinydroid_core::fw::camera::Seen) -> Result<bool, String> { camera::filmed(to) }
+    fn cut(&mut self) { camera::cut() }
+    fn microphone(&mut self) -> bool { mic::there() }
+    fn listen(&mut self, on: bool) -> bool { mic::listen(on) }
+    fn heard(&mut self, to: &mut Vec<i16>) -> Result<(), String> { mic::heard(to) }
     fn audio(&mut self, pcm: &[i16]) { self.sound.borrow_mut().pcm.extend_from_slice(pcm) }
     /// While a computer sleeps, the clock of Windows goes on and that of Linux stands still. Apps know the latter:
     /// hours that nobody saw pass do not count, or everything that was to happen in them would happen at once.
