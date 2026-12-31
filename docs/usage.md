@@ -239,7 +239,7 @@ To measure yourself, build Tinydroid and run `python3 tests/memori.py`, or `tool
 - Camera and microphone: on Windows only, and new. Apps see a camera at the back and one at the front, which are the same one if the computer has only one. No zoom, no flash, no recording of videos (`MediaRecorder`), and nothing for native code that asks for a camera or a microphone by itself (NDK). Web pages in apps do not get them from here.
 - No location, sensors, Bluetooth or telephone.
 - Video: H.264 and H.265 with 8 bits. VP9, AV1 and others only if the app brings a decoder. The built-in player does not open MKV and WebM.
-- Sound: AAC, MP3, Ogg Vorbis, Opus, FLAC and WAV. HE-AAC plays without its high frequencies.
+- Sound: AAC, MP3, Ogg Vorbis, Opus, FLAC and WAV. HE-AAC plays without its high frequencies. xHE-AAC, which Instagram and others send, needs Windows 11 22H2 or later; elsewhere it is silent, and the video plays.
 - Without a graphics card OpenGL ES 1.1 to 3.0 is drawn by the processor. That is fine for 2D games and too slow for heavy 3D games. ASTC textures need a card.
 - Chinese, Japanese, Arabic, Hindi and other scripts are drawn with the fonts of the computer. Where it has none for a script, boxes stand in for the letters.
 - No debugger.

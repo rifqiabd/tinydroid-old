@@ -25,6 +25,7 @@ Nothing here has a date.
 | Location, sensors | `java/tinydroid/Services.java` |
 | A decoder for AV1 and one for VP9; now only apps that bring their own can play these | `core/src/h265/` shows how one is built in |
 | HE-AAC with its high frequencies | `core/src/sound/` |
+| xHE-AAC where the system has no decoder for it: there is silence now | `Usac` in `core/src/fw/media.rs` |
 | MKV and WebM in `MediaPlayer`; `MediaExtractor` reads them already | `java/tinydroid/Player.java`, `Mkv.java` |
 | Video encoders, `AMediaCodec_createEncoderByType` among them | `java/tinydroid/Codec.java` |
 | ASTC textures without a graphics card | `core/src/gl/` |

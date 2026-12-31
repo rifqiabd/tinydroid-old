@@ -108,6 +108,16 @@ class Suara {
             new android.os.Handler(t.getLooper()).post(() -> { synchronized (lock) { keep[0] = false; } for (int i = 0; i < have.size(); i++) take.accept(have.get(i), info.get(i)); });
             synchronized (lock) { long till = System.nanoTime() + 5_000_000_000L; while (!keep[1] && System.nanoTime() < till) lock.wait(100); } eq(bad[0], null); eq(keep[1], true); eq(tones(pcm.toByteArray(), 2, 44100), "440 880"); near(pcm.size() / 4 * 1000L / 44100, 1000, 80); c.release(); t.quit(); e.release();
         });
+        s.test("codec, xHE-AAC", () -> {
+            // apps send it to Android 9 and later without asking. Whoever cannot decode it says nothing for as long as it takes, and the film goes on
+            MediaFormat f = MediaFormat.createAudioFormat("audio/mp4a-latm", 44100, 2); f.setByteBuffer("csd-0", java.nio.ByteBuffer.wrap(new byte[] { (byte) 0xf9, 0x48, 0x44, 0x62, 0 }));
+            MediaCodec c = MediaCodec.createDecoderByType("audio/mp4a-latm"); c.configure(f, null, null, 0); c.start(); MediaCodec.BufferInfo b = new MediaCodec.BufferInfo(); int in = 0, out = 0; long last = -1;
+            for (long till = System.nanoTime() + 3_000_000_000L; System.nanoTime() < till && (b.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == 0; ) {
+                int i = in > 20 ? -1 : c.dequeueInputBuffer(0); if (i >= 0) { c.getInputBuffer(i).put(new byte[] { 1, 2, 3 }); c.queueInputBuffer(i, 0, in < 20 ? 3 : 0, in * 2048 * 1000000L / 44100, in < 20 ? 0 : MediaCodec.BUFFER_FLAG_END_OF_STREAM); in++; }
+                int o = c.dequeueOutputBuffer(b, 10000); if (o >= 0) { if (b.size > 0) { eq(b.presentationTimeUs > last, true); last = b.presentationTimeUs; out += b.size; } c.releaseOutputBuffer(o, false); }
+            }
+            eq(b.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM, MediaCodec.BUFFER_FLAG_END_OF_STREAM); near(out / 4, 20 * 2048, 3 * 2048); eq(c.getOutputFormat().getInteger("sample-rate"), 44100); c.release();
+        });
         s.test("video that is shown turned", () -> {
             // an app that draws with OpenGL learns from the matrix how the camera was held; places are counted from the lower left corner
             for (int turn = 0; turn < 360; turn += 90) {

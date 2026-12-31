@@ -2,25 +2,16 @@
 //! more and each picture is waited for, so a thread of its own does that. It hands them over in three buffers: one is written, one is read, and the newest one lies between them. None of them is in
 //! the heap: the system writes into them while pages of the heap are locked.
 use super::api::*;
+use super::com::*;
 use super::web::Guid;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicI32, AtomicU32, Ordering::SeqCst};
 use tinydroid_core::fw::camera::Seen;
 
-type R = i32;
-/// An object of COM: its first word leads to its functions
-type P = *mut *const usize;
-const NONE: P = std::ptr::null_mut();
-#[link(name = "ole32")]
-extern "system" { fn CoInitializeEx(r: usize, how: u32) -> R; fn CoTaskMemFree(p: *mut c_void); }
-
-const fn guid(a: u32, b: u16, c: u16, d: [u8; 8]) -> Guid { Guid::new(a, b, c, d) }
 const VIDEO_CAMERA: Guid = guid(0xe5323777, 0xf976, 0x4f5b, [0x9b, 0x55, 0xb9, 0x46, 0x99, 0xc4, 0x6e, 0x44]);
 const SOURCE_TYPE: Guid = guid(0xc60ac5fe, 0x252a, 0x478f, [0xa0, 0xef, 0xbc, 0x8f, 0xa5, 0xf7, 0xca, 0xd3]);
 const VIDCAP: Guid = guid(0x8ac3587a, 0x4ae7, 0x42d8, [0x99, 0xe0, 0x0a, 0x60, 0x13, 0xee, 0xf9, 0x0f]);
 const MEDIA_SOURCE: Guid = guid(0x279a808d, 0xaec7, 0x40c8, [0x9c, 0x6b, 0xa6, 0xb4, 0x92, 0xc7, 0x8a, 0x66]);
-const MAJOR: Guid = guid(0x48eba18e, 0xf8c9, 0x4687, [0xbf, 0x11, 0x0a, 0x74, 0xc9, 0xf9, 0x6a, 0x8f]);
-const SUBTYPE: Guid = guid(0xf7e34c9a, 0x42e8, 0x4714, [0xb7, 0x4b, 0xcb, 0x29, 0xd7, 0x2c, 0x35, 0xe5]);
 const VIDEO: Guid = guid(0x73646976, 0, 0x10, [0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71]);
 const NV12: Guid = guid(0x3231564e, 0, 0x10, [0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71]);
 const FRAME_SIZE: Guid = guid(0x1652c33d, 0xd6b2, 0x4012, [0xb8, 0x34, 0x72, 0x03, 0x08, 0x49, 0xa3, 0x7d]);
@@ -32,12 +23,6 @@ const PROCESSING: Guid = guid(0x0f81da2c, 0xb537, 0x4672, [0xa8, 0xb2, 0xa6, 0x8
 const STREAM: u32 = 0xffff_fffc;
 /// The largest picture that is taken: 1920 x 1088
 const ROOM: usize = 1920 * 1088 * 3 / 2;
-
-/// Call function n of an object
-macro_rules! com { ($o:expr, $n:expr $(, $t:ty : $a:expr)*) => {{ let o: P = $o; let f: unsafe extern "system" fn(P $(, $t)*) -> R = std::mem::transmute(*(*o).add($n)); f(o $(, $a)*) }} }
-/// An object that is given back at the end
-struct Own(P);
-impl Drop for Own { fn drop(&mut self) { if !self.0.is_null() { unsafe { com!(self.0, 2); } } } }
 
 /// What the thread and the device share. `mid`: the buffer between them, and 4 if it is newer than what was read. `state`: 0 while it begins, 1: there are pictures, below that: why there are none any more.
 /// `users`: whoever is the last one to leave gives the memory back.
@@ -119,8 +104,6 @@ unsafe extern "system" fn looker(a: *mut c_void) -> u32 {
     leave(d);
     0
 }
-/// `if` something of Windows fails, that is why there are no pictures.
-macro_rules! need { ($r:expr) => {{ let r: R = $r; if r < 0 { return r; } }} }
 unsafe fn look(d: *mut Desk) -> R {
     let attributes: unsafe extern "system" fn(*mut P, u32) -> R = std::mem::transmute((*d).f[2]);
     let kind: unsafe extern "system" fn(*mut P) -> R = std::mem::transmute((*d).f[3]);

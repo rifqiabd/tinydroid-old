@@ -349,6 +349,8 @@ pub trait Host {
     fn filmed(&mut self, _to: &mut crate::fw::camera::Seen) -> Result<bool, String> { Err("there is no camera".into()) }
     /// Nobody looks any more: the light of the camera goes out.
     fn cut(&mut self) {}
+    /// A decoder of the system for xHE-AAC: `config` is what an MP4 file says about the sound (AudioSpecificConfig)
+    fn usac(&mut self, _config: &[u8], _rate: u32, _ch: u32) -> Result<Box<dyn crate::fw::media::Foreign>, String> { Err("this system has no decoder for it".into()) }
     /// Is there a microphone?
     fn microphone(&mut self) -> bool { false }
     /// Begin to listen, or stop

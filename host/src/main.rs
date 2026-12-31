@@ -84,6 +84,8 @@ impl Host for H {
     fn film(&mut self, n: u32, w: u32, h: u32) -> bool { camera::film(n, w, h) }
     fn filmed(&mut self, to: &mut tinydroid_core::fw::camera::Seen) -> Result<bool, String> { camera::filmed(to) }
     fn cut(&mut self) { camera::cut() }
+    #[cfg(windows)]
+    fn usac(&mut self, config: &[u8], rate: u32, ch: u32) -> Result<Box<dyn tinydroid_core::fw::media::Foreign>, String> { os::usac::Usac::new(config, rate, ch).map(|d| Box::new(d) as _) }
     fn microphone(&mut self) -> bool { mic::there() }
     fn listen(&mut self, on: bool) -> bool { mic::listen(on) }
     fn heard(&mut self, to: &mut Vec<i16>) -> Result<(), String> { mic::heard(to) }
