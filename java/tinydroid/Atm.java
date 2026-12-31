@@ -415,7 +415,7 @@ public abstract class Atm extends IActivityTaskManager.Stub {
             // somebody else's: that app takes over, this one is put away
             String n = i.getComponent() != null ? i.getComponent().getPackageName() : i.getPackage();
             Apps.App a = r != null ? Apps.find(r.activityInfo.packageName) : n == null || n.equals(Pm.get().app.packageName) ? null : Apps.find(n);
-            if (a != null && !(r != null && Store.ours(r.activityInfo.name))) { i = new Intent(i); if (r != null) i.setComponent(new ComponentName(a.pkg, r.activityInfo.name)); leave("open " + a.file + " " + i.toUri(Intent.URI_INTENT_SCHEME)); return 0; }
+            if (a != null && !(r != null && Store.ours(r.activityInfo.name))) { if (Sys.elsewhere(a.file, true)) return 0; i = new Intent(i); if (r != null) i.setComponent(new ComponentName(a.pkg, r.activityInfo.name)); leave("open " + a.file + " " + i.toUri(Intent.URI_INTENT_SCHEME)); return 0; }
         }
         if (r == null && i.getComponent() == null && i.getPackage() == null && Share.takes(i)) return start(Share.sheet(i), null, to, req, who, wish);
         android.net.Uri g = r == null || r.activityInfo.name.equals("tinydroid.Install") ? Install.play(i) : null;

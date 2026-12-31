@@ -21,6 +21,7 @@ mod fonts;
 mod link;
 mod net;
 mod one;
+mod beside;
 #[cfg(unix)]
 #[path = "unix/mod.rs"]
 mod os;
@@ -121,6 +122,7 @@ impl Host for H {
     fn build(&self) -> Option<u64> { vault::program() }
     #[cfg(target_arch = "x86_64")]
     fn shelf(&mut self, name: &str, what: tinydroid_core::dj::kept::Shelf) -> Option<usize> { vault::shelf(&self.data, &mut self.shelf, name, what) }
+    fn elsewhere(&mut self, app: &str, front: bool) -> bool { beside::elsewhere(&self.data, app, front) }
     fn web(&mut self, cmd: &str) -> bool { web::tell(cmd) }
     fn web_said(&mut self) -> Option<(u32, String)> { web::said() }
     fn web_kb(&self) -> u64 { web::kb() }
@@ -162,6 +164,8 @@ fn linked(o: &mut Opt) -> bool {
 }
 /// Start over in the same process with another app. Nothing of the old one stays in memory.
 fn become_(open: &str, script: &str, age: f64, keep: Option<String>, m: &mut Machine, adb: &mut Option<adb::Adb>, talk: &mut Option<console::Talk>) -> ! {
+    // only the first window has a home screen: another one closes
+    if open.is_empty() && beside::side() { leave(m); beside::end(0); }
     tinydroid_core::hands::halt();
     if let Some(t) = talk { t.leave(); }
     let mut v: Vec<String> = ["--open", open, "--script", script, "--age"].iter().map(|x| x.to_string()).collect();
@@ -174,7 +178,7 @@ fn become_(open: &str, script: &str, age: f64, keep: Option<String>, m: &mut Mac
     os::again(&v)
 }
 /// The last thing before another process goes on, or none.
-fn leave(m: &mut Machine) { tinydroid_core::adb::exec::end(&mut m.vm); card::end(); web::end(); m.vm.ext.files.fs.sync(); std::env::set_var("TINYDROID_WROTE", disk::keep()); }
+fn leave(m: &mut Machine) { tinydroid_core::adb::exec::end(&mut m.vm); card::end(); web::end(); m.vm.ext.files.fs.sync(); beside::let_go(); std::env::set_var("TINYDROID_WROTE", disk::keep()); }
 /// How much went to the disk
 fn wrote() -> String { format!("written to the disk: {:.1} MB; only in RAM: {:.1} MB", os::written() as f64 / 1048576., disk::ram() as f64 / 1048576.) }
 #[cfg(windows)]
@@ -204,7 +208,7 @@ const HELP: &str = "  --serve PORT     show the screen at http://localhost:PORT
   --script \"...\"  headless: wait ms; tap x y; swipe x y x y ms; key n; text s; rotate 0|1; shot f.png; mem.
                    What touches or reads an app (tap, swipe, key, text ...) works for apps under development (android:debuggable)
   --log 2..7       least important message to print";
-struct Opt { link: Option<String>, speaks: Option<String>, console: bool, #[cfg(windows)] window: bool, #[cfg(windows)] from: isize, #[cfg(windows)] died: Option<String>, #[cfg(windows)] rose: Option<u32>, nopack: bool, program: bool, adb: Option<u16>, afds: Option<String>, serve: Option<u16>, fds: Option<String>, proxy: Option<String>, apk: String, apps: Vec<String>, open: Option<String>, age: f64, share: String, script: String, cfg: Config, trace: u32, sys: String, data: String, dex: String, quiet: i32, stats: bool }
+struct Opt { /* another window of the device, which one (beside.rs) */ beside: u32, link: Option<String>, speaks: Option<String>, console: bool, #[cfg(windows)] window: bool, #[cfg(windows)] from: isize, #[cfg(windows)] died: Option<String>, #[cfg(windows)] rose: Option<u32>, nopack: bool, program: bool, adb: Option<u16>, afds: Option<String>, serve: Option<u16>, fds: Option<String>, proxy: Option<String>, apk: String, apps: Vec<String>, open: Option<String>, age: f64, share: String, script: String, cfg: Config, trace: u32, sys: String, data: String, dex: String, quiet: i32, stats: bool }
 /// The kinds of --trace, by name
 fn traces(v: &str) -> u32 { v.split(',').map(|t| match t { "class" => T_CLASS, "call" => T_CALL, "exc" => T_EXC, "native" => T_NATIVE, "gc" => T_GC, "thread" => T_THREAD, "jni" => T_JNI, "svc" => T_SVC, "step" => T_STEP, "slow" => T_SLOW, _ => 0 }).fold(0, |x, y| x | y) }
 fn main() {
@@ -216,7 +220,7 @@ fn main() {
     if std::env::var("TINYDROID_HEAP").is_ok() { prof::begin(); }
     #[cfg(feature = "trace")]
     if std::env::var_os("TINYDROID_USED").is_some() { tinydroid_core::dex::used::ON.store(true, std::sync::atomic::Ordering::Relaxed); }
-    let mut o = Opt { link: None, speaks: None, console: false, #[cfg(windows)] window: true, #[cfg(windows)] from: 0, #[cfg(windows)] died: None, #[cfg(windows)] rose: None, nopack: false, program: false, adb: None, afds: None, serve: None, fds: None, proxy: None, apk: String::new(), apps: vec![], open: None, age: 0., share: String::new(), script: "wait 3000; shot /tmp/shot.png; mem".into(), cfg: Config::default(), trace: 0, sys: String::new(), data: String::new(), dex: String::new(), quiet: 4, stats: false };
+    let mut o = Opt { beside: 0, link: None, speaks: None, console: false, #[cfg(windows)] window: true, #[cfg(windows)] from: 0, #[cfg(windows)] died: None, #[cfg(windows)] rose: None, nopack: false, program: false, adb: None, afds: None, serve: None, fds: None, proxy: None, apk: String::new(), apps: vec![], open: None, age: 0., share: String::new(), script: "wait 3000; shot /tmp/shot.png; mem".into(), cfg: Config::default(), trace: 0, sys: String::new(), data: String::new(), dex: String::new(), quiet: 4, stats: false };
     let a: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     let mut raw: Vec<String> = vec![];
@@ -230,6 +234,8 @@ fn main() {
         match a[i - 2].as_str() {
             "--size" => { let (w, h) = v.split_once('x').unwrap(); o.cfg.w = w.parse().unwrap(); o.cfg.h = h.parse().unwrap(); }
             "--program" => { o.program = true; i -= 1; }
+            // (0 is none, and join refuses what is no number)
+            "--beside" => o.beside = v.parse().ok().filter(|n| *n != 0).unwrap_or(u32::MAX),
             "--no-pack" => { o.nopack = true; i -= 1; }
             "--no-jit" => { jit = false; i -= 1; }
             "--safe-writes" => { disk::SAFE.store(true, std::sync::atomic::Ordering::Relaxed); i -= 1; }
@@ -299,7 +305,7 @@ fn main() {
         o.window = o.serve.is_none() && raw.is_empty() && !o.program && !a.iter().any(|x| x == "--script");
         if !o.window { os::console(); } else { o.cfg.net = !off; if o.adb.is_none() { o.adb = Some(5555); } }
     }
-    if noadb { o.adb = None; }
+    if noadb || o.beside != 0 { o.adb = None; }
     #[cfg(target_arch = "x86_64")]
     if jit { tinydroid_core::a64::jit::offer(os::translate); tinydroid_core::dj::offer(os::java_code); }
     let _ = jit;
@@ -307,7 +313,7 @@ fn main() {
     if o.window && o.sys.is_empty() && !home.join("image/system").exists() { let me = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or("tinydroid.exe".into()); os::window::say(&[&tr!("The folder \"image\" is missing. It belongs next to {0}.", me), &tr!("Extract the whole ZIP file to a folder first, then start {0} from there.", me)]); std::process::exit(1); }
     if o.sys.is_empty() { o.sys = at("image"); }
     one::claim(&mut o, !raw.is_empty() || a.iter().any(|x| x == "--script"));
-    let mended = if o.dex.is_empty() && !o.program { own::mend(&o.sys) } else { None };
+    let mended = if o.dex.is_empty() && !o.program && o.beside == 0 { own::mend(&o.sys) } else { None };
     if let Some((_, Err(e))) = &mended {
         // in English where it goes to a terminal or a log
         let t = |tr: fn(&'static str) -> &'static str| [tr("The folder \"image\" is from another version of Tinydroid and can't be adapted:").to_string(), e.clone(), tr("Extract the ZIP of this version into a new, empty folder, and move only the folder \"storage\" there.").to_string()];
@@ -358,6 +364,7 @@ fn stress(m: &mut Machine, data: &str) {
 fn run(mut o: Opt, raw: Vec<String>) -> Result<(), String> {
     if std::env::var("TINYDROID_CLOCK").map_or(false, |v| v == "work") { SKIPPED.store(1_000_000_000, std::sync::atomic::Ordering::Relaxed); }
     if let Ok(k) = std::env::var("TINYDROID_WROTE") { disk::resume(&k); }
+    if o.beside != 0 { beside::join(o.beside, &o.data); }
     // (the settings lie in its folder)
     #[cfg(windows)]
     if o.window { window_first(&mut o)?; }
@@ -425,6 +432,13 @@ fn run(mut o: Opt, raw: Vec<String>) -> Result<(), String> {
     for a in &o.apps { let p = std::path::Path::new(a); let mut n = p.file_stem().map_or("app".into(), |x| x.to_string_lossy().into_owned()); if n == "base" { n = p.parent().and_then(|x| x.file_name()).map_or(n, |x| x.to_string_lossy().into_owned()); } lend(&mut fs, a, &n); }
     if !lent.is_empty() { o.cfg.props.push(("tinydroid.lent".into(), lent.join("/"))); }
     if let Some(g) = &o.open { guest = g.clone(); }
+    if raw.is_empty() && !beside::show(&o.data, &guest) {
+        // (it was looked for before that: somebody was faster)
+        if beside::side() { eprintln!("--beside: another window shows this app"); beside::end(one::TAKEN); }
+        beside::elsewhere(&o.data, &guest, true);
+        guest.clear();
+    }
+    if !beside::side() && !matches!(host.view, View::Nowhere) { o.cfg.props.push(("tinydroid.beside".into(), "1".into())); }
     card::of(&o.data, guest.split(' ').next().unwrap_or(""));
     if !raw.is_empty() {
         // plain runtime: --raw LMain; file.dex
@@ -478,7 +492,7 @@ fn run(mut o: Opt, raw: Vec<String>) -> Result<(), String> {
             // (as in a window)
             let d = m.step(8_000_000);
             link::turn(m, &o.data);
-            one::look(m);
+            one::look(m, &o.data);
             for e in m.events() {
                 if let Event::Other(s) = &e { if s.starts_with("spots ") { *spots.borrow_mut() = s.clone(); continue; } }
                 println!("{:7.3} {:?}", t0.elapsed().as_secs_f64(), e);
@@ -503,12 +517,15 @@ fn run(mut o: Opt, raw: Vec<String>) -> Result<(), String> {
         // interactive: the screen is a page on this computer
         let mut next = std::time::Instant::now();
         let mut talk = if o.console { console::Talk::new(&mut m, 0) } else { None };
+        // the port of another window that is on its way
+        let mut coming: Option<u16> = None;
         loop {
+            if let Some(p) = coming { if std::net::TcpStream::connect(("127.0.0.1", p)).is_ok() { coming = None; w.borrow_mut().tell(&format!("window http://localhost:{p}/")); } }
             let d = m.step(8_000_000);
             link::turn(&mut m, &o.data);
-            one::look(&mut m);
+            one::look(&mut m, &o.data);
             for e in m.events() {
-                let to = match e { Event::Home => String::new(), Event::Open(x) => x, Event::Keyboard(b) => { w.borrow_mut().tell(&format!("keyboard {}", b as i32)); continue; } Event::Crash(s) => { eprintln!("crash: {s}"); fell(&mut m, Some((&guest, &s))); continue; } Event::Drawn(_) => { fell(&mut m, None); continue; } Event::Other(s) if s.starts_with("fps ") || s.starts_with("typing ") || s.starts_with("caret ") || s.starts_with("url http") || s.starts_with("language ") => { w.borrow_mut().tell(&s); continue; } Event::Other(s) if s.starts_with("reveal ") => { if let Some(p) = outside(&o.data, &o.share, &s[7..]) { println!("{p}"); } continue; } Event::Other(s) if s == "pick" => { let t = tr!("Put the .apk file into {0}/data/app", o.data); tinydroid_core::fw::sysui::toast(&mut m.vm, &t, 5000); continue; } _ => continue };
+                let to = match e { Event::Home => String::new(), Event::Open(x) => x, Event::Keyboard(b) => { w.borrow_mut().tell(&format!("keyboard {}", b as i32)); continue; } Event::Crash(s) => { eprintln!("crash: {s}"); fell(&mut m, Some((&guest, &s))); continue; } Event::Drawn(_) => { fell(&mut m, None); continue; } Event::Other(s) if s.starts_with("fps ") || s.starts_with("typing ") || s.starts_with("caret ") || s.starts_with("url http") || s.starts_with("language ") => { w.borrow_mut().tell(&s); continue; } Event::Other(s) if s.starts_with("beside ") => { match beside::open(&o.data, &s[7..], &rest(&o), o.serve) { Ok(n) => coming = Some(o.serve.unwrap_or(0) + n as u16), Err(e) => { tinydroid_core::fw::sysui::toast(&mut m.vm, e, 5000); } } continue; } Event::Other(s) if s.starts_with("reveal ") => { if let Some(p) = outside(&o.data, &o.share, &s[7..]) { println!("{p}"); } continue; } Event::Other(s) if s == "pick" => { let t = tr!("Put the .apk file into {0}/data/app", o.data); tinydroid_core::fw::sysui::toast(&mut m.vm, &t, 5000); continue; } _ => continue };
                 become_(&to, "", t0.elapsed().as_secs_f64(), w.borrow().keep(), &mut m, &mut adb, &mut talk);
             }
             if m.vm.exit_code.is_some() { become_("", "", t0.elapsed().as_secs_f64(), w.borrow().keep(), &mut m, &mut adb, &mut talk); }
@@ -859,7 +876,7 @@ fn window_first(o: &mut Opt) -> Result<(), String> {
     std::env::set_var("TINYDROID_DATA", &d);
     if o.link.is_some() { o.data = d.clone(); }
     if !linked(o) { std::process::exit(0); }
-    os::log_to(&format!("{d}\\tinydroid.log"), o.open.as_deref().filter(|x| !x.is_empty()).unwrap_or("the home screen"));
+    os::log_to(&if beside::side() { format!("{d}\\tinydroid-{}.log", beside::number()) } else { format!("{d}\\tinydroid.log") }, o.open.as_deref().filter(|x| !x.is_empty()).unwrap_or("the home screen"));
     os::guard();
     if o.quiet == 4 { o.quiet = 5; }
     if o.cfg.net { o.cfg.net = disk::text(format!("{d}\\network")).map_or(true, |s| s.trim() != "0"); }
@@ -871,13 +888,25 @@ fn window_first(o: &mut Opt) -> Result<(), String> {
 }
 /// Where the rest of it can be read. (Without the heap: `farewell`)
 fn details() -> &'static str { tr!("The details are in the storage folder, in the file tinydroid.log.") }
+/// What an app is called on the home screen, if that has ever looked into it
+#[allow(dead_code)]
+fn called(m: &mut Machine, app: &str) -> Option<String> { app.split(' ').next()?.get(1..).and_then(|k| m.vm.ext.files.slurp(&format!("/data/system/apps/{}.txt", k.replace('/', "-")))).and_then(|t| String::from_utf8_lossy(&t).lines().nth(2).map(String::from)).filter(|n| !n.is_empty()) }
+/// What another window has to know beside what programs of apps know (prog::WITH): how big it is, and the APKs that are there for this run only
+fn rest(o: &Opt) -> Vec<String> {
+    let mut v: Vec<String> = o.apps.iter().flat_map(|a| ["--app".to_string(), a.clone()]).collect();
+    let a: Vec<String> = std::env::args().collect();
+    for k in ["--size", "--dpi", "--budget", "--log"] { if let Some(i) = a.iter().position(|x| x == k) { v.extend(a[i..].iter().take(2).cloned()); } }
+    for k in ["--offline", "--no-jit", "--no-pack", "--safe-writes", "--565"] { if a.iter().any(|x| x == k) { v.push(k.into()); } }
+    if !o.apk.is_empty() { v.push(o.apk.clone()); }
+    v
+}
 /// An app has crashed (which, why; without a reason it did not answer any more and opens again): its process ends in a moment, so the next one, which is the home screen, tells the user.
 fn fell(m: &mut Machine, what: Option<(&str, &str)>) {
     const SAY: &str = "TINYDROID_SAY";
     if let Some((app, why)) = what {
         let at = app.split(' ').next().unwrap_or("");
         // what it is called on the home screen, if that has ever looked into it
-        let known = at.get(1..).and_then(|k| m.vm.ext.files.slurp(&format!("/data/system/apps/{}.txt", k.replace('/', "-")))).and_then(|t| String::from_utf8_lossy(&t).lines().nth(2).map(String::from)).filter(|n| !n.is_empty());
+        let known = called(m, at);
         let n = known.as_deref().unwrap_or_else(|| at.rsplit('/').next().unwrap_or("").trim_end_matches(".apk"));
         let n = if n.is_empty() { tr!("The home screen") } else { n };
         // (core/src/a64/proc.rs; everything else is an exception of Java, in English on every phone)
@@ -907,9 +936,18 @@ fn window(o: Opt, mut m: Machine, guest: String, t0: std::time::Instant, sound: 
     {
         let old = ["--age".to_string(), t0.elapsed().as_secs_f64().max(1.).to_string()];
         let app = [&["--open".to_string(), guest.clone()], &old[..], &same()].concat();
-        w::remember((!guest.is_empty()).then_some(&app[..]), &[&old[..], &same()].concat());
+        // (an app that breaks in another window takes that window with it, and nothing else)
+        if !beside::side() { w::remember((!guest.is_empty()).then_some(&app[..]), &[&old[..], &same()].concat()); }
+        beside::window(&o.data, &guest, w::handle());
     }
     let go = |to: &str, m: &mut Machine, adb: &mut Option<adb::Adb>| -> ! {
+        // only the first window has a home screen: another one closes
+        if to.is_empty() && beside::side() {
+            leave(m);
+            // (`fell` has written down why, for a home screen that does not come here)
+            if let Ok(t) = std::env::var("TINYDROID_SAY") { w::say(&[&t]); }
+            w::quit();
+        }
         let from = w::ms();
         tinydroid_core::hands::halt();
         let mut v = vec!["--open".to_string(), to.into(), "--age".into(), t0.elapsed().as_secs_f64().to_string()];
@@ -925,7 +963,7 @@ fn window(o: Opt, mut m: Machine, guest: String, t0: std::time::Instant, sound: 
         if let Some((k, s)) = &break_it { if o.died.is_none() && o.rose.is_none() && w::shown() && t0.elapsed().as_secs_f64() - o.age > *s { if k == "diam" { m.hush(); } else { os::check::break_it(k); } } }
         let d = m.step(8_000_000);
         link::turn(&mut m, &o.data);
-        one::look(&mut m);
+        one::look(&mut m, &o.data);
         for e in m.events() {
             match e {
                 Event::Home if close.is_some() => end(&mut m),
@@ -934,6 +972,7 @@ fn window(o: Opt, mut m: Machine, guest: String, t0: std::time::Instant, sound: 
                 Event::Drawn(_) => { w::drawn(); fell(&mut m, None); if let Some(c) = died.take() { tinydroid_core::fw::sysui::toast(&mut m.vm, &format!("{c} {}", details()), 8000); } }
                 Event::Crash(s) => { eprintln!("crash: {s}"); fell(&mut m, Some((&guest, &s))); }
                 Event::Other(s) if s.starts_with("mute ") => os::MUTE.store(s.ends_with('1') as u32, std::sync::atomic::Ordering::Relaxed),
+                Event::Other(s) if s.starts_with("beside ") => if let Err(e) = beside::open(&o.data, &s[7..], &rest(&o), None) { if !e.is_empty() { tinydroid_core::fw::sysui::toast(&mut m.vm, e, 5000); } },
                 Event::Other(s) if s == "pick" => w::pick(None),
                 Event::Other(s) if s.starts_with("fps ") => w::fps(s[4..].parse().unwrap_or(0)),
                 Event::Other(s) if s.starts_with("penuh ") => w::full(s.ends_with('1')),
@@ -984,7 +1023,7 @@ fn window(o: Opt, mut m: Machine, guest: String, t0: std::time::Instant, sound: 
             behind = if late * 2 > seen && seen < 56 { behind + 1 } else { behind.saturating_sub((seen > 0) as u32) };
             if behind == 30 && !heavy && x.min(y) > w::fit().0 { heavy = true; m.tell("Ltinydroid/Setelan;", "heavy(Ljava/lang/String;)V", &format!("{}{}", x.min(y), if os::battery().is_some() { " battery" } else { "" })); }
         }
-        if now >= next { next = now + std::time::Duration::from_secs(1); let s = os::usage(); let web = tinydroid_core::fw::web::memory(&mut m.vm); w::title(&format!("Tinydroid{}, {} MB RAM{}", if w::playing() { format!(", {}", tr!("game mode")) } else { String::new() }, (s.2 + 512) >> 10, if web == 0 { String::new() } else { format!(" + web {} MB", (web + 512) >> 10) })); }
+        if now >= next { next = now + std::time::Duration::from_secs(1); let s = os::usage(); let web = tinydroid_core::fw::web::memory(&mut m.vm); w::title(&format!("{}Tinydroid{}, {} MB RAM{}", if beside::side() { format!("{} - ", called(&mut m, &guest).unwrap_or_default()) } else { String::new() }, if w::playing() { format!(", {}", tr!("game mode")) } else { String::new() }, (s.2 + 512) >> 10, if web == 0 { String::new() } else { format!(" + web {} MB", (web + 512) >> 10) })); }
         // messages wake this loop up, sockets do not: look often while somebody is connected
         let d = adb.as_mut().map_or(d, |a| { let t = a.pump(&mut m); if a.busy() { d.min(t).min(15_000_000) } else { d } });
         let d = talk.as_mut().map_or(d, |t| d.min(t.pump(&mut m)));

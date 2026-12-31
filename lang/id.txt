@@ -92,6 +92,18 @@ RAM seluruh sistem, batas {0} MB
 Clear data
 Hapus data
 
+Open in a new window
+Buka di jendela baru
+
+Close the window of {0} first
+Tutup jendela {0} dulu
+
+There are too many windows. Close one first.
+Terlalu banyak jendela. Tutup salah satu dulu.
+
+The browser has blocked the window. Open it by hand:
+Browser memblokir jendela itu. Buka sendiri:
+
 Cleared the data of {0}
 Data {0} dihapus
 

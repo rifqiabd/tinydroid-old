@@ -46,6 +46,10 @@ public final class Sys {
     static native int[] screen();
     /** Ask the host for something: "home", "launch <package>", "title <text>", "ime 1". */
     public static native void host(String cmd);
+    /** Is this app (its APK) open in another window of the device? `front`: then that comes to the front. */
+    public static native boolean elsewhere(String file, boolean front);
+    /** Can apps have windows of their own beside this one? */
+    public static boolean beside() { return android.os.SystemProperties.getBoolean("tinydroid.beside", false); }
     /** A text that people read, in the language of the device. English stands in the code and is what the others are found by, in lang/. `{0}` is the place of the first of {with}, and
      *  `{0|file|files}` stands for the word that goes with this number (core/src/lang.rs). */
     public static String tr(String en, Object... with) { return text(en, true, with); }

@@ -26,6 +26,7 @@ t_linux() {
   for n in same folder copy after names; do ok "a second start: $n" "[ \$(cat $T/$n.code) = 3 ]" $O/$n.log; done
   ok "and it touches nothing" "[ -z \"\$(ls -d $T/[bcde] 2> /dev/null)\" ]"
   "$B" --program < /dev/null > $O/program.log 2>&1; ok "nobody else starts a program of an app" "[ $? = 3 ]" $O/program.log
+  "$B" --beside 1 --open /data/app/hello.apk --sys $SYS --data $T/a --serve 0 < /dev/null > $O/beside.log 2>&1; ok "nor another window of the device" "[ $? = 3 ]" $O/beside.log
   ok "the first one goes on" "kill -0 $a"
   kill -9 $a; dev b; r=$!; ok "one that was killed makes room at once" "up b 3 && kill -0 $r" $O/b.log; wait $a 2> /dev/null; kill -9 $r; wait $r 2> /dev/null
   # somebody has the locks and passes on the open file, marked as if those whom he starts had opened it; and then he leaves the one that cannot be passed on to them

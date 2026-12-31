@@ -131,8 +131,15 @@ public class Home extends Activity {
         l.add(tr("Open"));
         l.add(tr("Clear data"));
         if (!a.system) l.add(tr("Uninstall"));
+        // (where there can be other windows)
+        final int beside = Sys.beside() ? 1 : 0;
+        if (beside == 1) l.add(1, tr("Open in a new window"));
         new AlertDialog.Builder(this).setTitle(a.label + " " + a.version).setItems(l.toArray(new String[0]), (d, i) -> {
-            if (i == 0) open(a); else if (i == 1) { Apps.clear(a); Toast.makeText(this, tr("Cleared the data of {0}", a.label), 0).show(); } else { Apps.remove(a); reload(); }
+            if (i == 0) { open(a); return; }
+            if (i == beside) { Sys.host("beside " + a.file); return; }
+            // what is open has its files in use
+            if (Sys.elsewhere(a.file, false)) { Toast.makeText(this, tr("Close the window of {0} first", a.label), 1).show(); return; }
+            if (i == 1 + beside) { Apps.clear(a); Toast.makeText(this, tr("Cleared the data of {0}", a.label), 0).show(); } else { Apps.remove(a); reload(); }
         }).show();
     }
 

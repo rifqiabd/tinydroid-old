@@ -232,7 +232,8 @@ To measure yourself, build Tinydroid and run `python3 tests/memori.py`, or `tool
 
 ## Limitations
 
-- One app at a time. Nothing goes on in the background: jobs and alarms run while their app is open. So does what it notifies about: a dot beside the clock says that there is something, and pulling at the status bar shows it.
+- One app in a window. "Open in a new window", when an icon on the home screen is held down, gives an app a window of its own, three at most beside the first one. This is new and not finished: apps in two windows can still get in each other's way where they write to the same things, such as contacts, the media library, and the settings of the device; what is copied in one window is not seen in one that has looked at the clipboard before; `adb` and the number for RAM only know the first window; and an app that is open in another window comes to the front, but does not get what was shared with it. Try it with data that you can lose. Closing the first window closes all of them.
+- Nothing goes on in the background: jobs and alarms run while their app is open. So does what it notifies about: a dot beside the clock says that there is something, and pulling at the status bar shows it.
 - An app has one process. A service that its manifest puts into a second one is not started; if the app binds to it, it runs in the same process.
 - Native code only for arm64-v8a.
 - No camera, microphone, location, sensors, Bluetooth or telephone.

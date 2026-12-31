@@ -23,12 +23,12 @@ const hear = d => {   // 48 kHz, left and right in turn; pieces follow each othe
   if (heard < t + .01) heard = t + .06; else if (heard > t + .4) return;
   const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(heard); heard += n / 48000;
 };
-function open() {
+function connect() {
   ws = new WebSocket('ws://' + location.host + '/ws'); ws.binaryType = 'arraybuffer'; ws.onopen = () => ac && say('sound');
-  ws.onclose = () => { $('m').textContent = `[[Disconnected, trying again]]`; setTimeout(open, 400); };
+  ws.onclose = () => { $('m').textContent = `[[Disconnected, trying again]]`; setTimeout(connect, 400); };
   ws.addEventListener('message', e => { if (typeof e.data === 'string' && e.data.startsWith('url http') && confirm(`[[An app wants to open this page in the browser:]]\n\n` + e.data.slice(4, 304))) window.open(e.data.slice(4), '_blank', 'noopener'); });
   ws.onmessage = e => {
-    if (typeof e.data === 'string') { const [k, ...r] = e.data.split(' '), v = r.join(' '); if (k === 'mem') $('m').textContent = v; else if (k === 'fps') $('f').value = v; else if (k === 'language') location.reload(); else if (k === 'more') more && more(); else if (k === 'typing') { typing = v === '1'; half = false; $('t').value = last = ''; $('t').blur(); (typing ? $('t') : c).focus(); } else if (k === 'caret') place(v.split(' ').map(Number)); else if (k === 'keyboard' && v === '1') { $('t').value = last = ''; $('t').focus(); } else if (k === 'keyboard' && !typing) c.focus(); return; }
+    if (typeof e.data === 'string') { const [k, ...r] = e.data.split(' '), v = r.join(' '); if (k === 'mem') $('m').textContent = v; else if (k === 'fps') $('f').value = v; else if (k === 'language') location.reload(); else if (k === 'more') more && more(); else if (k === 'window') window.open(v) || alert(`[[The browser has blocked the window. Open it by hand:]]\n\n` + v); else if (k === 'typing') { typing = v === '1'; half = false; $('t').value = last = ''; $('t').blur(); (typing ? $('t') : c).focus(); } else if (k === 'caret') place(v.split(' ').map(Number)); else if (k === 'keyboard' && v === '1') { $('t').value = last = ''; $('t').focus(); } else if (k === 'keyboard' && !typing) c.focus(); return; }
     // u16 screen w, h, then x, y, w, h of the changed part; rows of runs (count, colour)
     if (!new Uint16Array(e.data, 0, 1)[0]) return hear(new Int16Array(e.data, 4));
     const h = new Uint16Array(e.data, 0, 6), d = new Uint32Array(e.data, 12), [W, H, x, y, w, n] = h;
@@ -78,5 +78,5 @@ $('t').addEventListener('compositionend', e => { if (!half) return; half = false
 $('t').addEventListener('input', e => { if (half || e.isComposing) return; const v = $('t').value; let i = 0; while (i < v.length && v[i] === last[i]) i++; for (let k = last.length; k > i; k--) key(67); if (v.length > i) say('x ' + v.slice(i)); last = v; });
 $('f').onchange = () => { say('fps ' + $('f').value); c.focus(); };
 $('kb').onclick = () => { $('t').value = last = ''; $('t').focus(); };
-open();
+connect();
 </script></body></html>

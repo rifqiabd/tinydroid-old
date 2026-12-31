@@ -32,7 +32,7 @@ const ALL: Rights = Rights { size: std::mem::size_of::<Rights>() as u32, list: &
 /// The same for ever, whatever this program is called by then: versions with another name would run beside this one
 const NAME: &[u8] = b"Global\\Tinydroid";
 /// That of the mutex, or of the event for a process. (Without the heap: a program that breaks starts the next one, too.)
-fn name(of: Option<u32>) -> [u16; 32] {
+fn name_of(of: Option<u32>) -> [u16; 32] {
     let mut b = [0u16; 32];
     for (to, c) in b.iter_mut().zip(NAME) { *to = *c as u16; }
     if let Some(p) = of { b[NAME.len()] = 32; for k in 0..8 { b[NAME.len() + 1 + k] = b"0123456789abcdef"[(p >> (28 - 4 * k) & 15) as usize] as u16; } }
@@ -41,7 +41,7 @@ fn name(of: Option<u32>) -> [u16; 32] {
 /// The handle to the mutex that stays open in this process
 static HELD: AtomicIsize = AtomicIsize::new(0);
 /// The mutex, and whether it was not there before; then it belongs to this thread
-unsafe fn open() -> (H, bool) { let h = CreateMutexExW(&ALL, name(None).as_ptr(), 1, USE); (h, h != 0 && GetLastError() != 183) }
+unsafe fn open() -> (H, bool) { let h = CreateMutexExW(&ALL, name_of(None).as_ptr(), 1, USE); (h, h != 0 && GetLastError() != 183) }
 /// Wait for it. 0x80: whoever had it has died with it
 unsafe fn get(h: H, ms: u32) -> bool { matches!(WaitForSingleObject(h, ms), 0 | 0x80) }
 /// A file that every Windows has and that programs open all the time, for its icons; and its number. What is locked is a byte far behind its end, where nobody ever looks. The lock belongs to the
@@ -69,13 +69,13 @@ unsafe fn lock(ms: u128) -> bool {
 /// Is it there yet? By the number of the file, because a handle that somebody has closed from outside may be something else by now
 unsafe fn locked() -> bool { let f = FILE.load(Ordering::Relaxed); f == 0 || number(f) == WHICH.load(Ordering::Relaxed) }
 /// Has this process been named?
-unsafe fn named(pid: u32) -> bool { let h = OpenEventW(0x10_0000, 0, name(Some(pid)).as_ptr()); if h != 0 { CloseHandle(h); } h != 0 }
+unsafe fn named(pid: u32) -> bool { let h = OpenEventW(0x10_0000, 0, name_of(Some(pid)).as_ptr()); if h != 0 { CloseHandle(h); } h != 0 }
 /// This process has started another one, which goes on with the device: name it. From any thread and without the heap: a crash may lead here.
 pub fn give(p: H) {
     unsafe {
-        let e = CreateEventExW(&ALL, name(Some(GetProcessId(p))).as_ptr(), 0, USE);
+        let e = CreateEventExW(&ALL, name_of(Some(GetProcessId(p))).as_ptr(), 0, USE);
         // the mutex first: who has been named finds it
-        for h in [HELD.load(Ordering::Relaxed), e] { let mut to = 0; DuplicateHandle(GetCurrentProcess(), h, p, &mut to, 0, 0, 2); }
+        for h in [HELD.load(Ordering::Relaxed), RUN.load(Ordering::Relaxed), e] { let mut to = 0; DuplicateHandle(GetCurrentProcess(), h, p, &mut to, 0, 0, 2); }
         CloseHandle(e);
     }
 }
@@ -89,6 +89,7 @@ pub fn claim() -> Claim {
         if !new && !(named(GetCurrentProcessId()) && get(h, 60_000)) { CloseHandle(h); return Claim::Taken; }
         if !lock(if new { 0 } else { 5000 }) { ReleaseMutex(h); CloseHandle(h); return Claim::Taken; }
         HELD.store(h, Ordering::Relaxed);
+        begin(new);
         if !new { return Claim::Heir; }
         give(GetCurrentProcess());
         Claim::New
@@ -104,6 +105,30 @@ pub fn look() -> bool {
         if new { HELD.store(h, Ordering::Relaxed); give(GetCurrentProcess()); } else if h != 0 { CloseHandle(h); }
         mine && (!new && locked() || !LOST.swap(true, Ordering::Relaxed) && (locked() || lock(0)))
     }
+}
+/// This process has started another window of the device (crate::beside): name it. It gets no handle to the mutex: the device ends with those who follow each other in the first window.
+pub fn name(p: &std::process::Child) {
+    use std::os::windows::io::AsRawHandle;
+    unsafe {
+        let p = p.as_raw_handle() as H;
+        let (e, mut to) = (CreateEventExW(&ALL, name_of(Some(GetProcessId(p))).as_ptr(), 0, USE), 0);
+        DuplicateHandle(GetCurrentProcess(), e, p, &mut to, 0, 0, 2);
+        CloseHandle(e);
+    }
+}
+/// Is this process a part of the device that runs? It has been named, by one that has been named itself and is this same program. (It may be here before that has been done)
+pub fn part() -> bool { (0..200).any(|k| { if k > 0 { std::thread::sleep(Duration::from_millis(10)); } unsafe { named(GetCurrentProcessId()) } }) && child() && there() }
+/// Does the device still run that has started this process? Another one that has come in its place has the same mutex, but an event with another number (`RUN`).
+pub fn there() -> bool { unsafe { let h = run().map_or(0, |n| OpenEventW(0x10_0000, 0, n.as_ptr())); if h != 0 { CloseHandle(h); } h != 0 } }
+/// The event that belongs to this device from its first process to the last one, under a number that those who follow, and its other windows, find in their environment.
+/// The first window has a handle to it, and gives one to whoever comes after it (`give`); other windows only look whether it is there.
+static RUN: AtomicIsize = AtomicIsize::new(0);
+const NUMBER: &str = "TINYDROID_RUN";
+fn run() -> Option<[u16; 32]> { let mut n = name_of(Some(u32::from_str_radix(&std::env::var(NUMBER).ok()?, 16).ok()?)); n[NAME.len()] = b'r' as u16; Some(n) }
+/// This process has the claim: `new`, or after another one
+unsafe fn begin(new: bool) {
+    if new || run().is_none() { std::env::set_var(NUMBER, format!("{:x}", GetTickCount64() as u32 ^ GetCurrentProcessId().rotate_left(16))); }
+    if let Some(n) = run() { RUN.store(CreateEventExW(&ALL, n.as_ptr(), 0, USE), Ordering::Relaxed); }
 }
 /// Has the device started this process, with this same program? Or has a program of an app that it has started: those may start others, too, and all of them up to the device are this
 /// same program.

@@ -373,6 +373,7 @@ It is the shell of a phone that somebody has bought: no root, and `run-as` only 
 Tinydroid is for one person at a window and for developing apps. Some limits belong to that. They are part of the code, and no option, file, variable or build profile changes them:
 
 - One device per computer (`host/src/one.rs`). A second start brings the first one to the front or ends with a message, whichever user, folder or copy of the program it comes from.
+- At most three windows beside the first one, and an app is open only once (`host/src/beside.rs`). They are processes that the device has started, with its storage, and they end when it does.
 - What a program does to an app (taps, keys, text, a random monkey, reading its views) works only while the app in front is debuggable or belongs to Tinydroid (`core/src/robot.rs`). This holds for adb and for scripts in the same way.
 - No root, and no data of other apps through adb, unless they are debuggable.
 - The device says what it is. It does not take the name of another phone, it does not claim that a store installed an app, and it reports no check as passed that was not made.

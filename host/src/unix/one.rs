@@ -82,6 +82,12 @@ pub fn whose() -> Option<i32> {
     sock::close(s);
     (r == 0 && l.l_type != libc::F_UNLCK as i16 && l.l_pid > 0).then_some(l.l_pid)
 }
+/// Is this process a part of the device that runs (crate::beside)?
+pub fn part() -> bool { child() }
+/// Windows wants to hear that from the one that starts it; here the kernel knows it.
+pub fn name(_: &std::process::Child) {}
+/// Does the device still run that has started this process? Another one that has come in its place is not enough. (It keeps its number when it changes to another app)
+pub fn there() -> bool { child() }
 /// Has the device started this process, with this same program? Or has a program of an app that it has started: those may start others, too, and all of them up to the device are this
 /// same program.
 pub fn child() -> bool {

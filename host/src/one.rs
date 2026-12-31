@@ -18,6 +18,8 @@ fn within(most: Duration) -> Claim { let t = Instant::now(); loop { match os::on
 pub fn claim(o: &mut Opt, turn: bool) {
     // a program of an app needs none: it is a part of the device that has started it, and of nobody else's
     if o.program { if !os::one::child() { eprintln!("--program: no app has started this"); std::process::exit(TAKEN); } return; }
+    // and another window is a part of the device that runs: beside::join asks it for that
+    if o.beside != 0 { return; }
     // one that was ended a moment ago may still be on its way out; and on Windows whoever follows another process may be here before that has said so
     let mut c = within(Duration::from_millis(if cfg!(windows) && (o.age != 0. || std::env::args().any(|a| a == "--from" || a == "--rose")) { 10_000 } else { 300 }));
     if let Claim::Heir = c { return; }
@@ -58,7 +60,9 @@ pub fn claim(o: &mut Opt, turn: bool) {
 }
 /// In every turn of the device, and every few seconds it does something: is the claim still there? There are tools that take such things away from a running program, to get a second one
 /// beside it. If somebody else has it now, this device is one too many: it saves and ends.
-pub fn look(m: &mut Machine) {
+pub fn look(m: &mut Machine, data: &str) {
+    if crate::beside::side() { return crate::beside::look(m, data); }
+    crate::beside::reap();
     static BEGIN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
     static NEXT: AtomicU64 = AtomicU64::new(EVERY);
     const EVERY: u64 = 5;

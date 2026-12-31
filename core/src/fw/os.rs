@@ -405,6 +405,7 @@ pub fn register(n: &mut Nats) {
         }
         Ok(0)
     });
+    n.n("elsewhere", |vm, a| { let p = vm.str_get(a.r(0)); Ok(vm.host.elsewhere(&p, a.z(1)) as u64) });
     n.n("said", |vm, a| {
         let (en, l) = (vm.str_get(a.r(0)), a.r(2));
         let w: Vec<String> = (0..vm.heap.len(l)).map(|i| vm.str_get(vm.heap.r32(l, 8 + i * 4))).collect();

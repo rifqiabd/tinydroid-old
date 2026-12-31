@@ -40,6 +40,8 @@ static mut S: State = State {
 #[allow(static_mut_refs)]
 fn s() -> &'static mut State { unsafe { &mut S } }
 pub const CLASS: &str = "Tinydroid";
+/// That of the other windows of the device (beside.rs)
+pub const ASIDE: &str = "TinydroidBeside";
 const STYLE: u32 = 0x02cf_0000; // a normal window; what lies in it is left alone (gl.rs)
 const DARK: u32 = 0x1c0f0a; // colours are 0xBBGGRR here
 const LIGHT: u32 = 0xffe7db;
@@ -96,7 +98,8 @@ pub fn inherit(old: H) { if unsafe { IsWindow(old) } != 0 { s().old = old; } }
 pub fn open(w: i32, h: i32, net: bool) {
     unsafe {
         let inst = GetModuleHandleW(std::ptr::null());
-        let name = wide(CLASS);
+        // (who looks for the window of the device means the first one)
+        let name = wide(if crate::beside::side() { ASIDE } else { CLASS });
         let icon = LoadIconW(inst, 1);
         let c = WndClass { size: std::mem::size_of::<WndClass>() as u32, style: 0, f: message, cx: 0, wx: 0, inst, icon, cursor: LoadCursorW(0, 32512), back: 0, menu: 0, name: name.as_ptr(), small: icon };
         RegisterClassExW(&c);
@@ -113,7 +116,10 @@ pub fn open(w: i32, h: i32, net: bool) {
         let k = ((a.b - a.t) as f32 / fh as f32).min((a.r - a.l) as f32 / fw as f32).min(1.);
         let (fw, fh) = if k < 1. { frame((w as f32 * k) as i32, ((h + t.bar) as f32 * k) as i32) } else { (fw, fh) };
         t.zoom = k;
-        t.wnd = CreateWindowExW(0x10, name.as_ptr(), name.as_ptr(), STYLE, (a.l + a.r - fw) / 2, (a.t + a.b - fh) / 2, fw, fh, 0, 0, inst, 0);
+        // the first one is in the middle, the others stand to the right and to the left of it as far as there is room
+        let n = crate::beside::number() as i32;
+        let x = ((a.l + a.r - fw) / 2 + (fw + 8) * [0, 1, -1, 2][n as usize & 3]).min(a.r - fw - 40 * (n / 3)).max(a.l);
+        t.wnd = CreateWindowExW(0x10, name.as_ptr(), name.as_ptr(), STYLE, x, (a.t + a.b - fh) / 2, fw, fh, 0, 0, inst, 0);
         ime(false);
         let f = far("dwmapi.dll", c"DwmSetWindowAttribute");
         if f != 0 { let f: unsafe extern "system" fn(H, u32, *const i32, u32) -> i32 = std::mem::transmute(f); f(t.wnd, 20, &1, 4); f(t.wnd, 3, &1, 4); }
@@ -261,6 +267,8 @@ pub fn place() -> Option<(H, Rect)> { let t = s(); if t.later.is_some() { unsafe
 pub fn drew() { s().alone = Some(Instant::now()); super::quick(true); }
 /// The window itself, 0 without one
 pub fn handle() -> H { s().wnd }
+/// Bring the window of another process of this device to the front, if this number still is one
+pub fn to_front(w: H) { unsafe { if [CLASS, ASIDE].iter().any(|c| { let (c, mut x) = (wide(c), 0); loop { x = FindWindowExW(0, x, c.as_ptr(), std::ptr::null()); if x == 0 { return false; } if x == w { return true; } } }) { if IsIconic(w) != 0 { ShowWindow(w, 9); } SetForegroundWindow(w); } } }
 /// Width and height of the device, and dots per inch
 pub fn device() -> (i32, i32, i32) { let t = s(); (t.dev.0, t.dev.1, t.dots) }
 pub fn dots(n: i32) { s().dots = n; }
@@ -828,7 +836,8 @@ pub fn next(args: &[String]) -> ! {
     super::sound::stop();
     let from = if t.shown { t.wnd } else { t.old };
     let exe = std::env::current_exe();
-    if let Ok(p) = &exe {
+    // (there is no home screen in another window)
+    if let (Ok(p), false) = (&exe, crate::beside::side()) {
         let mut l = vec![];
         quote(&mut l, &p.to_string_lossy());
         let mut a = args.iter();
