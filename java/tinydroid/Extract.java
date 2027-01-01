@@ -141,7 +141,7 @@ final class Extract {
         src = s;
         java.util.ArrayList<Track> l = new java.util.ArrayList<>();
         m = Player.tables(s);
-        if (m != 0) for (int k = 0; k < 2; k++) { int[] v = Player.track(m, k == 0); String s4 = v == null || v[5] != 0 ? null : called(Player.codec(m, v[0])); if (v != null && (v[5] != 0 || s4 != null)) try { l.add(new Movie(k == 0, v, s4)); } catch (RuntimeException e) { android.util.Log.w("tinydroid", "a track that nobody can read", e); } }
+        if (m != 0) for (int k = 0; k < 2; k++) { int[] v = Player.track(m, k == 0); String s4 = v == null || v[5] != 0 && (k > 0 || Player.sort(m, v[0]) != 2) ? null : called(Player.codec(m, v[0])); if (v != null && (v[5] != 0 || s4 != null)) try { l.add(new Movie(k == 0, v, s4)); } catch (RuntimeException e) { android.util.Log.w("tinydroid", "a track that nobody can read", e); } }
         else if ((mkv = Mkv.open(s)) != null) l.addAll(mkv.tracks);
         else { long t = Tune.open(s.file(), s.from(), s.size()); if (t != 0) l.add(new Music(t)); }
         tracks = l.toArray(new Track[0]);

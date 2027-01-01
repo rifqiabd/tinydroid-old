@@ -226,6 +226,19 @@ pub trait Reader {
     /// The picture is complete.
     fn finish(&mut self);
     fn size(&self) -> Option<(usize, usize, [usize; 4])>;
+    /// Where the units of a packet are: between start codes, if nobody says otherwise.
+    fn split(&self, d: &[u8]) -> Vec<(usize, usize)> {
+        let mut at = vec![];
+        let mut i = 0;
+        while i + 3 <= d.len() { if d[i + 2] > 1 { i += 3; } else if d[i] == 0 && d[i + 1] == 0 && d[i + 2] == 1 { at.push(i + 3); i += 3; } else { i += 1; } }
+        (0..at.len()).map(|k| {
+            let (s, mut e) = (at[k], if k + 1 < at.len() { at[k + 1] - 3 } else { d.len() });
+            while e > s && d[e - 1] == 0 { e -= 1; }
+            (s, e)
+        }).collect()
+    }
+    /// Is every unit a picture of its own?
+    fn whole(&self) -> bool { false }
 }
 pub struct Core {
     plan: Box<dyn Reader>, real: Box<dyn Reader>,
@@ -245,6 +258,8 @@ impl Decoder {
     pub fn new() -> Decoder { Decoder::with(crate::h264::reader()) }
     /// H.265
     pub fn hevc() -> Decoder { Decoder::with(crate::h265::reader()) }
+    /// VP9
+    pub fn vp9() -> Decoder { Decoder::with(crate::vp9::reader()) }
     fn with(r: Box<dyn Reader>) -> Decoder {
         Decoder { c: Rc::new_cyclic(|w| {
             let mut plan = r.fresh(true);
@@ -254,21 +269,21 @@ impl Decoder {
         }) }
     }
     fn close(&mut self) { let mut c = self.c.borrow_mut(); c.closed = true; c.plan = c.plan.fresh(false); c.rest(); }
-    /// One access unit with start codes. Parameter sets alone are fine too.
+    /// One access unit: with start codes, unless the format has none. Parameter sets alone are fine too.
     pub fn push(&mut self, d: &[u8], pts: i64) {
-        let mut at = vec![];
-        let mut i = 0;
-        while i + 3 <= d.len() { if d[i + 2] > 1 { i += 3; } else if d[i] == 0 && d[i + 1] == 0 && d[i + 2] == 1 { at.push(i + 3); i += 3; } else { i += 1; } }
         let mut c = self.c.borrow_mut();
-        for (k, s) in at.iter().enumerate() {
-            let mut e = if k + 1 < at.len() { at[k + 1] - 3 } else { d.len() };
-            while e > *s && d[e - 1] == 0 { e -= 1; }
-            if e <= *s { continue; }
-            let h = c.plan.head(&d[*s..e]);
-            c.plan.nal(&d[*s..e.min(*s + h)], pts);
-            if k + 1 == at.len() { c.plan.finish(); }
-            c.todo.push_back((d[*s..e].to_vec(), pts, k + 1 == at.len()));
+        let (at, whole) = (c.plan.split(d), c.plan.whole());
+        let before = c.plan.heard().out.len();
+        for (k, (s, e)) in at.iter().copied().enumerate() {
+            if e <= s { continue; }
+            let h = c.plan.head(&d[s..e]);
+            c.plan.nal(&d[s..e.min(s + h)], pts);
+            let last = whole || k + 1 == at.len();
+            if last { c.plan.finish(); }
+            c.todo.push_back((d[s..e].to_vec(), pts, last));
         }
+        // a packet has one time, so it gives one picture: the last one that is not hidden
+        if whole { let o = &mut c.plan.told().out; if o.len() > before + 1 { o.drain(before..o.len() - 1); } }
         c.order();
     }
     /// Size of the pictures to come: whole, and the part to show.

@@ -50,7 +50,7 @@ The [rule about automation](usage.md#what-tinydroid-does-not-do-and-why) holds f
 | `tests/together.sh` | what only shows where several parts meet: packed photos that several threads draw, kept code while objects move, two versions of an app, finalizers that wait |
 | `tests/services.sh` | system services that several threads use at the same time, with short turns and slow files |
 | `tests/acak.sh [first] [count]` | random Java programs: translated, interpreted, and on the JVM of the computer |
-| `tests/avc.sh`, `tests/hevc.sh` | H.264 and H.265 streams with many settings, bit for bit against ffmpeg |
+| `tests/avc.sh`, `tests/hevc.sh`, `tests/vp9.sh` | H.264, H.265 and VP9 streams with many settings, bit for bit against ffmpeg |
 | `python3 tests/lang.py` | the texts that people see: each has its translation, none is left over, and both have the same places for names and numbers; `-v` lists what is missing |
 | `cargo test --profile quick -p tinydroid-core jit` | the ARM64 translator against the interpreter |
 | `cargo test --profile quick -p tinydroid-core -p tinydroid` | unit tests; with `TINYDROID_SYS=$PWD/image` also those that need fonts and ICU data from the image |

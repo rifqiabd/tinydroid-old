@@ -212,8 +212,8 @@ public final class Player implements Runnable {
     private volatile long dur = -1;
     private volatile int width, height;
     // of the thread
-    /** Is the picture HEVC? For whoever asks when all of this may be gone already */
-    private volatile boolean hevc;
+    /** What the pictures are (as in Codec.open), for whoever asks when all of this may be gone already */
+    private volatile int film;
     private long m, dec, aac, tune, len;
     private int[] v, a;
     private int vi, ai, frames, rate, ch, off, left;
@@ -333,7 +333,7 @@ public final class Player implements Runnable {
         v = track(m, true); a = track(m, false);
         if (v != null && v[5] == 0) android.util.Log.w("MediaPlayer", "no decoder for " + codec(m, v[0]));
         if (a != null && a[5] != 0) aac = sound(m, a[0]);
-        if (v != null && v[5] != 0) { int k = sort(m, v[0]); hevc = k == 1; dec = Codec.open(k); configure(dec, m, v[0]); }
+        if (v != null && v[5] != 0) { film = sort(m, v[0]); dec = Codec.open(film); configure(dec, m, v[0]); }
         if (dec == 0 && aac == 0) throw new Unsupported("no decoder for these tracks");
         if (aac != 0) { rate = rate(aac); ch = channels(aac); pcm = new short[4096 * 2]; }
         dur = duration(m);
@@ -634,7 +634,7 @@ public final class Player implements Runnable {
         if (ask.readInt() == 1 && answer != null) { // which tracks are there?
             int[][] t = { x.v, x.a };
             answer.writeInt((t[0] != null ? 1 : 0) + (t[1] != null ? 1 : 0));
-            for (int i = 0; i < 2; i++) if (t[i] != null) { answer.writeInt(1); answer.writeInt(i + 1); answer.writeString(i > 0 ? "audio/mp4a-latm" : x.hevc ? "video/hevc" : "video/avc"); answer.writeString("und"); }
+            for (int i = 0; i < 2; i++) if (t[i] != null) { answer.writeInt(1); answer.writeInt(i + 1); answer.writeString(i > 0 ? "audio/mp4a-latm" : Codec.mime(x.film)); answer.writeString("und"); }
             answer.setDataPosition(0);
         }
         return 0;

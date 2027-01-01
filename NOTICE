@@ -255,6 +255,11 @@ that begin with java, host, lang, apps or tools are complete.
         rights, and no such rights are granted under this license.
     Licence: [BSD-3-Clause]
 
+  libvpx: vp9/, which follows this library and the description of the format; its tables are in
+    vp9/tables.rs, and the streams in tests/vp9 were made with it
+      Copyright (c) 2010, The WebM Project authors. All rights reserved.
+    Licence: [BSD-3-Clause]
+
   OpenH264: the two-way filter for samples between samples within 16 bits, in h264/pixels.rs
       Copyright (c) 2009-2013, Cisco Systems. All rights reserved.
     Licence: [BSD-2-Clause]

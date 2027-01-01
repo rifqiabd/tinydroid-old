@@ -23,7 +23,7 @@ Nothing here has a date.
 | Camera and microphone on Linux and in the browser | `host/src/camera.rs`, `host/src/mic.rs` |
 | Recording videos (`MediaRecorder`), which needs an encoder | `core/src/fw/device.rs` |
 | Location, sensors | `java/tinydroid/Services.java` |
-| A decoder for AV1 and one for VP9; now only apps that bring their own can play these | `core/src/h265/` shows how one is built in |
+| A decoder for AV1; now only apps that bring their own can play it | `core/src/vp9/` shows how one is built in |
 | HE-AAC with its high frequencies | `core/src/sound/` |
 | xHE-AAC where the system has no decoder for it: there is silence now | `Usac` in `core/src/fw/media.rs` |
 | MKV and WebM in `MediaPlayer`; `MediaExtractor` reads them already | `java/tinydroid/Player.java`, `Mkv.java` |

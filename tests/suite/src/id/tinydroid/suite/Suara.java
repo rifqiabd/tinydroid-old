@@ -208,6 +208,28 @@ class Suara {
             MediaCodec t = MediaCodec.createDecoderByType("video/hevc"); MediaFormat m = MediaFormat.createVideoFormat("video/hevc", 64, 48); m.setByteBuffer("csd-0", java.nio.ByteBuffer.wrap(android.util.Base64.decode("AAAAAUABDAH//wIgAAADAJAAAAMAAAMAHpWYCQAAAAFCAQECIAAAAwCQAAADAAADAB6gIIMTZZWaryvAWgIAAAMAAgAAAwAUEAAAAAFEAcFz0Yk=", 0))); boolean no = false;
             try { t.configure(m, null, null, 0); t.start(); } catch (IllegalStateException x) { no = true; } eq(no, true); t.release();
         });
+        s.test("VP9", () -> {
+            // the same clip again, with pictures in between that are never shown. Here the packets have no start codes, and what stands before them (csd-0) is not needed
+            MediaCodecInfo info = null; for (MediaCodecInfo i : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) if (Arrays.asList(i.getSupportedTypes()).contains("video/x-vnd.on2.vp9")) info = i;
+            MediaCodecInfo.CodecCapabilities p = info.getCapabilitiesForType("video/x-vnd.on2.vp9"); eq(p.profileLevels.length + " " + p.profileLevels[0].profile, "1 " + MediaCodecInfo.CodecProfileLevel.VP9Profile0);
+            eq(p.getVideoCapabilities().areSizeAndRateSupported(720, 1280, 60), true); eq(new MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(MediaFormat.createVideoFormat("video/x-vnd.on2.vp9", 720, 1280)), info.getName());
+            Uri u = Uri.parse("android.resource://" + s.getPackageName() + "/" + R.raw.vp9_gambar);
+            MediaExtractor e = new MediaExtractor(); e.setDataSource(s, u, null); MediaFormat f = e.getTrackFormat(0); eq(f.getString(MediaFormat.KEY_MIME) + " " + f.getInteger(MediaFormat.KEY_WIDTH) + " " + f.getInteger(MediaFormat.KEY_ROTATION), "video/x-vnd.on2.vp9 80 90"); e.selectTrack(0);
+            MediaCodec c = MediaCodec.createByCodecName(info.getName()); c.configure(f, null, null, 0); c.start(); MediaCodec.BufferInfo b = new MediaCodec.BufferInfo(); StringBuilder o = new StringBuilder(), w = new StringBuilder(); boolean in = true;
+            for (long till = System.nanoTime() + 5_000_000_000L; System.nanoTime() < till; ) {
+                int i = in ? c.dequeueInputBuffer(1000) : -1; if (i >= 0) { int n = e.readSampleData(c.getInputBuffer(i), 0); in = n >= 0; c.queueInputBuffer(i, 0, Math.max(n, 0), Math.max(e.getSampleTime(), 0), in ? 0 : MediaCodec.BUFFER_FLAG_END_OF_STREAM); e.advance(); }
+                int k = c.dequeueOutputBuffer(b, 1000); if (k < 0) continue;
+                if (b.size > 0) { java.nio.ByteBuffer y = c.getOutputBuffer(k); int wide = c.getOutputFormat(k).getInteger(MediaFormat.KEY_STRIDE), light = Math.max(y.get(20 * wide + 10) & 255, y.get(20 * wide + 70) & 255); o.append(b.presentationTimeUs / 100000).append(':').append(Math.round((light - 16) / 7f)).append(' '); }
+                c.releaseOutputBuffer(k, false); if ((b.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+            }
+            for (int i = 0; i < 30; i++) w.append(i).append(':').append(i).append(' '); eq(o.toString(), w.toString()); c.release(); e.release();
+            // the built-in player and the one that makes small pictures of films
+            android.media.MediaPlayer a = new android.media.MediaPlayer(); a.setDataSource(s, u); a.prepare(); eq(a.getVideoWidth() + "x" + a.getVideoHeight(), "48x80"); a.release();
+            MediaMetadataRetriever r = new MediaMetadataRetriever(); r.setDataSource(s, u); eq(r.getFrameAtTime(0) != null, true); r.release();
+            // ten bits for a sample: an app has to hear that this does not work, and then it takes its own decoder
+            MediaCodec t = MediaCodec.createDecoderByType("video/x-vnd.on2.vp9"); MediaFormat m = MediaFormat.createVideoFormat("video/x-vnd.on2.vp9", 64, 48); m.setByteBuffer("csd-0", java.nio.ByteBuffer.wrap(new byte[] { 1, 1, 2, 2, 1, 31, 3, 1, 10 })); boolean no = false;
+            try { t.configure(m, null, null, 0); t.start(); } catch (IllegalStateException x) { no = true; } eq(no, true); t.release();
+        });
         s.test("a codec that is flushed while somebody waits for it", () -> {
             MediaCodec c = MediaCodec.createDecoderByType("video/avc"); c.configure(MediaFormat.createVideoFormat("video/avc", 64, 48), null, null, 0); c.start();
             Throwable[] bad = new Throwable[2]; boolean[] end = new boolean[1]; Thread[] t = new Thread[2];
